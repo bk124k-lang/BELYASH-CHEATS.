@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Playerok — Создание сделки</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #0f0f12;
+            --card: #1a1a21;
+            --card-hover: #22222b;
+            --text: #ffffff;
+            --text-secondary: #8b8b9a;
+            --accent: #6c5ce7;
+            --accent-hover: #7d6ff0;
+            --success: #00d68f;
+            --border: rgba(255,255,255,0.06);
+            --input-bg: #121218;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .header {
+            padding: 20px 20px 12px;
+            background: linear-gradient(180deg, #1a1a25 0%, var(--bg) 100%);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 4px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-left: 52px;
+        }
+
+        .form {
+            padding: 8px 16px 120px;
+        }
+
+        .field {
+            margin-bottom: 16px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .field input,
+        .field textarea {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--text);
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .field input:focus,
+        .field textarea:focus {
+            border-color: var(--accent);
+            background: #14141c;
+        }
+
+        .field input::placeholder,
+        .field textarea::placeholder {
+            color: #55556a;
+        }
+
+        .field textarea {
+            min-height: 88px;
+            resize: none;
+        }
+
+        .error-msg {
+            color: #ff6b6b;
+            font-size: 12px;
+            margin-top: 6px;
+            display: none;
+        }
+
+        .payment-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .pay-card {
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .pay-card:active {
+            transform: scale(0.97);
+        }
+
+        .pay-card.selected {
+            border-color: var(--accent);
+            background: rgba(108, 92, 231, 0.12);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        .pay-card .emoji {
+            font-size: 24px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .pay-card .name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 12px 16px 28px;
+            background: linear-gradient(0deg, var(--bg) 60%, transparent);
+            z-index: 100;
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #6c5ce7, #8b7cf7);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.15s;
+            box-shadow: 0 8px 24px rgba(108, 92, 231, 0.35);
+        }
+
+        .btn-main:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+
+        .btn-main:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .success {
+            display: none;
+            text-align: center;
+            padding: 60px 24px 40px;
+        }
+
+        .success .check {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #00d68f, #00b377);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin: 0 auto 20px;
+            box-shadow: 0 12px 32px rgba(0, 214, 143, 0.3);
+        }
+
+        .success h2 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .success p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .link-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            word-break: break-all;
+            font-size: 13px;
+            color: var(--accent);
+            text-align: left;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .btn-copy {
+            width: 100%;
+            padding: 14px;
+            background: var(--success);
+            border: none;
+            border-radius: 14px;
+            color: #0a0a0c;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        .btn-close {
+            width: 100%;
+            padding: 14px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--text);
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form, .success {
+            animation: fadeIn 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div id="form-screen">
+        <div class="header">
+            <div class="header-top">
+                <div class="logo">🐋</div>
+                <h1>Playerok</h1>
+            </div>
+            <p>Создание защищённой сделки</p>
+        </div>
+
+        <div class="form">
+            <div class="field">
+                <label>Название товара</label>
+                <input type="text" id="name" placeholder="NFT-подарок, аккаунт..." maxlength="100">
+                <div class="error-msg" id="err-name">Введите название</div>
+            </div>
+
+            <div class="field">
+                <label>Описание</label>
+                <textarea id="description" placeholder="Кратко опишите товар и условия..." maxlength="500"></textarea>
+                <div class="error-msg" id="err-description">Введите описание</div>
+            </div>
+
+            <div class="field">
+                <label>Ссылка на товар</label>
+                <input type="text" id="link" placeholder="https://... или просто -">
+                <div class="error-msg" id="err-link">Укажите ссылку или поставьте «-»</div>
+            </div>
+
+            <div class="field">
+                <label>Способ оплаты</label>
+                <div class="payment-grid" id="payments">
+                    <div class="pay-card" data-value="🪙 GRAM">
+                        <span class="emoji">🪙</span>
+                        <span class="name">GRAM</span>
+                    </div>
+                    <div class="pay-card" data-value="⭐ Telegram Stars">
+                        <span class="emoji">⭐</span>
+                        <span class="name">Stars</span>
+                    </div>
+                    <div class="pay-card" data-value="💎 TON">
+                        <span class="emoji">💎</span>
+                        <span class="name">TON</span>
+                    </div>
+                    <div class="pay-card" data-value="🇷🇺 Рубли">
+                        <span class="emoji">🇷🇺</span>
+                        <span class="name">Рубли</span>
+                    </div>
+                    <div class="pay-card" data-value="🇰🇿 Тенге">
+                        <span class="emoji">🇰🇿</span>
+                        <span class="name">Тенге</span>
+                    </div>
+                    <div class="pay-card" data-value="💳 Иностранные карты">
+                        <span class="emoji">💳</span>
+                        <span class="name">Карты</span>
+                    </div>
+                </div>
+                <div class="error-msg" id="err-payment">Выберите способ оплаты</div>
+            </div>
+
+            <div class="field">
+                <label>Сумма</label>
+                <input type="number" id="amount" placeholder="0.00" step="any" min="0.01" inputmode="decimal">
+                <div class="error-msg" id="err-amount">Введите корректную сумму</div>
+            </div>
+        </div>
+
+        <div class="bottom-bar">
+            <button class="btn-main" id="btn-create" onclick="submitDeal()">Создать сделку</button>
+        </div>
+    </div>
+
+    <div class="success" id="success-screen">
+        <div class="check">✓</div>
+        <h2>Сделка создана!</h2>
+        <p>Отправьте ссылку покупателю</p>
+        <div class="link-box" id="deal-link"></div>
+        <button class="btn-copy" onclick="copyLink()">📋 Скопировать ссылку</button>
+        <button class="btn-close" onclick="closeApp()">Закрыть</button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('#0f0f12');
+        tg.setBackgroundColor('#0f0f12');
+
+        let selectedPayment = null;
+
+        document.querySelectorAll('.pay-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.pay-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedPayment = card.dataset.value;
+                hideError('err-payment');
+            });
+        });
+
+        function showError(id) {
+            document.getElementById(id).style.display = 'block';
+        }
+        function hideError(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        function submitDeal() {
+            const name = document.getElementById('name').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const link = document.getElementById('link').value.trim() || '-';
+            const amountRaw = document.getElementById('amount').value;
+            const amount = parseFloat(amountRaw);
+
+            let ok = true;
+
+            if (!name) { showError('err-name'); ok = false; } else hideError('err-name');
+            if (!description) { showError('err-description'); ok = false; } else hideError('err-description');
+            if (!link) { showError('err-link'); ok = false; } else hideError('err-link');
+            if (!selectedPayment) { showError('err-payment'); ok = false; } else hideError('err-payment');
+            if (!amount || amount <= 0 || isNaN(amount)) { showError('err-amount'); ok = false; } else hideError('err-amount');
+
+            if (!ok) return;
+
+            const data = {
+                action: 'create_deal',
+                name: name,
+                description: description,
+                link: link,
+                payment: selectedPayment,
+                amount: amount.toString()
+            };
+
+            tg.sendData(JSON.stringify(data));
+        }
+
+        function copyLink() {
+            const text = document.getElementById('deal-link').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                tg.showPopup({ title: 'Готово', message: 'Ссылка скопирована!' });
+            }).catch(() => {
+                tg.showPopup({ title: 'Ошибка', message: 'Не удалось скопировать' });
+            });
+        }
+
+        function closeApp() {
+            tg.close();
+        }
+    </script>
+</body>
+</html>
